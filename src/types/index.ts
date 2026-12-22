@@ -23,6 +23,7 @@ export interface Product {
   allergens: AllergenKey[];
   traceAllergens: AllergenKey[];
   barcode?: string;
+  keywords?: string[];
 }
 
 export interface AllergenProfile {

@@ -1,39 +1,108 @@
-import type { Product, AllergenKey } from '../types';
+import type { Product } from '../types';
 
 export const PRODUCTS: Product[] = [
   {
-    id: 'prod-001',
-    name: 'Молочный шоколад',
-    brand: 'Алёнка',
-    ingredients: 'Сахар, какао-масло, цельное молоко, сухое молоко, какао-порошок, эмульгатор лецитин (соя), ванилин.',
-    allergens: ['milk'],
-    traceAllergens: ['nuts'],
-    barcode: '4601234567890',
+    id: 'babyfox-milk-chocolate',
+    name: 'Шоколад молочный Babyfox',
+    brand: 'Babyfox',
+    keywords: [
+      'babyfox',
+      'baby fox',
+      'молочный шоколад',
+      'шоколад',
+      'много молока',
+      'babyiox', // OCR может путать f с i
+      'babvfox', // OCR может путать y с v
+    ],
+    ingredients:
+      'Сахар, молоко сухое цельное, масло какао, какао тёртое, жир молочный, сыворотка молочная сухая, эмульгатор (соевый лецитин), ароматизатор натуральный (ваниль).',
+    allergens: ['milk', 'soy'],
+    traceAllergens: ['nuts', 'peanuts', 'gluten'],
   },
   {
-    id: 'prod-002',
-    name: 'Яблочный сок',
-    brand: 'Добрый',
-    ingredients: 'Яблочный сок 100%, яблочный концентрат, питьевая вода, лимонная кислота (регулятор кислотности).',
+    id: 'samokat-milk-32',
+    name: 'Молоко «Самокат» 3,2%',
+    brand: 'Самокат',
+    keywords: [
+      'самокат',
+      'camokat', // латинская транслитерация
+      'молоко',
+      'mojoko', // латинская транслитерация
+      '3,2%',
+      '3.2%',
+      '3,2 %',
+      '3.2 %',
+      '200 мл',
+      '200 ml',
+      'samokat', // английская транслитерация
+      'молоко 3,2',
+      'молоко 3.2',
+    ],
+    ingredients: 'Молоко цельное, молоко обезжиренное.',
+    allergens: ['milk'],
+    traceAllergens: [],
+  },
+  {
+    id: 'frutonyanya-banana',
+    name: 'Нектар «ФрутоНяня» Банан с мякотью',
+    brand: 'ФрутоНяня',
+    keywords: [
+      'фруто няня',
+      'фрутоняня',
+      'фруто',
+      'банан с мякотью',
+      'банан',
+      'нектар',
+      'frutonyanya', // латинская транслитерация
+      'fruto', // частичная транслитерация
+      'banana', // английская версия
+    ],
+    ingredients:
+      'Пюре из бананов, сахар, регулятор кислотности — кислота лимонная, вода специально подготовленная.',
     allergens: [],
     traceAllergens: [],
-    barcode: '4601234567891',
-  },
-  {
-    id: 'prod-003',
-    name: 'Овсяное печенье',
-    brand: 'Южный',
-    ingredients: 'Пшеничная мука, овсяные хлопья, сахар, растительное масло, яйца, сода, соль.',
-    allergens: ['gluten', 'eggs'],
-    traceAllergens: ['nuts'],
-    barcode: '4601234567892',
   },
 ];
 
-export function findProductByBarcode(barcode: string): Product | undefined {
-  return PRODUCTS.find((p) => p.barcode === barcode);
+// Поиск по точному или частичному названию (для тестовых кнопок)
+export function findProductByName(query: string): Product | undefined {
+  const normalized = query.toLowerCase().trim();
+  return PRODUCTS.find(
+    (p) =>
+      p.name.toLowerCase().includes(normalized) ||
+      p.keywords?.some((kw) => normalized.includes(kw)),
+  );
 }
 
-export function findProductByName(name: string): Product | undefined {
-  return PRODUCTS.find((p) => p.name.toLowerCase() === name.toLowerCase());
+// Поиск по распознанному с камеры тексту (OCR)
+export function findProductByOCRText(rawOcrText: string): Product | null {
+  if (!rawOcrText || rawOcrText.trim().length < 3) {
+    return null;
+  }
+
+  // Нормализуем текст: приводим к нижнему регистру и убираем переносы строк
+  const cleanText = rawOcrText
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  let bestMatch: Product | null = null;
+  let maxScore = 0;
+
+  for (const product of PRODUCTS) {
+    let score = 0;
+    for (const keyword of product.keywords ?? []) {
+      if (cleanText.includes(keyword.toLowerCase())) {
+        // Даём больше очков за совпадение бренда
+        score += keyword.toLowerCase() === product.brand.toLowerCase() ? 2 : 1;
+      }
+    }
+
+    if (score > maxScore) {
+      maxScore = score;
+      bestMatch = product;
+    }
+  }
+
+  return maxScore >= 1 ? bestMatch : null;
 }

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -7,25 +7,29 @@ import {
   Dimensions,
   Animated,
   Easing,
+  Linking,
+  ActivityIndicator,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useIsFocused } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, AllergenKey } from '../types';
-import { findProductByName } from '../data/products';
+import { findProductByName, findProductByOCRText } from '../data/products';
 import { getAllergenLabel } from '../data/allergens';
 import { scanProduct } from '../utils/allergenChecker';
 import type { ScanResult } from '../types';
 import { ROOT_STORAGE_KEY } from '../constants/storage';
+import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
+import TextRecognition, { TextRecognitionScript } from '@react-native-ml-kit/text-recognition';
 
 const { width } = Dimensions.get('window');
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const TEST_PRODUCTS = [
-  { label: 'Скан: Молочный шоколад', name: 'Молочный шоколад' },
-  { label: 'Скан: Яблочный сок', name: 'Яблочный сок' },
-  { label: 'Скан: Печенье', name: 'Овсяное печенье' },
+  { label: 'Скан: Шоколад молочный Babyfox', name: 'Шоколад молочный Babyfox' },
+  { label: 'Скан: Самокат» 3,2%', name: 'Самокат» 3,2%' },
+  { label: 'Скан: Нектар «ФрутоНяня» Банан с мякотью', name: 'Нектар «ФрутоНяня» Банан с мякотью' },
 ];
 
 const STATUS_CONFIG: Record<string, { color: string; bg: string; text: string }> = {
@@ -36,13 +40,24 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string; text: string }>
 
 export default function ScannerScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const isFocused = useIsFocused();
   const [profile, setProfile] = useState<{
     selectedAllergens: AllergenKey[];
     updatedAt: string;
   } | null>(null);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showTestPanel, setShowTestPanel] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const [debugText, setDebugText] = useState<string>('Инициализация...');
   const expandAnim = useRef(new Animated.Value(0)).current;
+  const cameraRef = useRef<Camera>(null);
+  const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+
+  // Camera permissions
+  const { hasPermission, requestPermission } = useCameraPermission();
+  const device = useCameraDevice('back');
 
   const handleReset = useCallback(async () => {
     try {
@@ -88,7 +103,114 @@ export default function ScannerScreen() {
     });
   }, [expandAnim]);
 
-  React.useEffect(() => {
+  const handleRescan = useCallback(() => {
+    setScanResult(null);
+    setIsExpanded(false);
+    expandAnim.setValue(0);
+  }, [expandAnim]);
+
+  // Auto-scanning with OCR
+  const performOCRScan = useCallback(async () => {
+    if (!cameraRef.current || isScanning || scanResult) return;
+
+    setIsScanning(true);
+    setDebugText('📸 Захват кадра...');
+
+    try {
+      let photoPath: string | null = null;
+
+      // Пытаемся сначала takeSnapshot (быстрее), затем takePhoto
+      try {
+        const snapshot = await cameraRef.current.takeSnapshot({
+          quality: 70,
+        });
+        if (snapshot?.path) {
+          photoPath = snapshot.path;
+          setDebugText('✅ Снимок получен (snapshot)');
+        }
+      } catch (snapshotError) {
+        console.log('takeSnapshot failed, trying takePhoto...', snapshotError);
+        setDebugText('⚠️ Snapshot не поддерживается, пробую takePhoto...');
+        
+        const photo = await cameraRef.current.takePhoto({
+          qualityPrioritization: 'speed',
+          enableShutterSound: false,
+        });
+        if (photo?.path) {
+          photoPath = photo.path;
+          setDebugText('✅ Фото получено (takePhoto)');
+        }
+      }
+
+      if (!photoPath) {
+        setDebugText('❌ Не удалось получить изображение');
+        return;
+      }
+
+      // Убедимся, что путь начинается с file://
+      const imagePath = photoPath.startsWith('file://') 
+        ? photoPath 
+        : `file://${photoPath}`;
+
+      setDebugText('🔍 Распознавание текста...');
+
+      // Распознавание с использованием LATIN скрипта (поддерживает кириллицу)
+      const result = await TextRecognition.recognize(imagePath, TextRecognitionScript.LATIN);
+      const ocrText = result.text;
+      
+      console.log('✅ OCR Text:', ocrText);
+      
+      // Показываем первые 60 символов на экране
+      const displayText = ocrText.length > 60 
+        ? `OCR: ${ocrText.substring(0, 60)}...` 
+        : `OCR: ${ocrText}`;
+      setDebugText(displayText);
+
+      const product = findProductByOCRText(ocrText);
+      if (product) {
+        setDebugText(`✅ Найден: ${product.name}`);
+        const selected = profile?.selectedAllergens ?? [];
+        const scanRes = scanProduct(product, selected);
+        setScanResult(scanRes);
+        if (scanIntervalRef.current) {
+          clearInterval(scanIntervalRef.current);
+          scanIntervalRef.current = null;
+        }
+      } else {
+        setDebugText(`❌ Товар не найден. OCR: ${ocrText.substring(0, 40)}...`);
+      }
+    } catch (err: any) {
+      const errorMsg = err?.message || String(err);
+      console.error('OCR scan error:', errorMsg);
+      setDebugText(`❌ Ошибка: ${errorMsg.substring(0, 50)}`);
+    } finally {
+      setIsScanning(false);
+    }
+  }, [isScanning, scanResult, profile]);
+
+  // Auto-scan interval
+  useEffect(() => {
+    if (!hasPermission || !device || scanResult) {
+      if (scanIntervalRef.current) {
+        clearInterval(scanIntervalRef.current);
+        scanIntervalRef.current = null;
+      }
+      return;
+    }
+
+    scanIntervalRef.current = setInterval(() => {
+      performOCRScan();
+    }, 1500);
+
+    return () => {
+      if (scanIntervalRef.current) {
+        clearInterval(scanIntervalRef.current);
+        scanIntervalRef.current = null;
+      }
+    };
+  }, [hasPermission, device, scanResult, performOCRScan]);
+
+  useEffect(() => {
     loadProfile();
   }, [loadProfile]);
 
@@ -96,8 +218,56 @@ export default function ScannerScreen() {
   const traceLabels = scanResult?.matchedTraceAllergens.map(getAllergenLabel).join(', ') ?? '';
   const cfg = scanResult ? STATUS_CONFIG[scanResult.status] : STATUS_CONFIG.safe;
 
+  // Permission screen
+  if (!hasPermission) {
+    return (
+      <View style={styles.permissionContainer}>
+        <View style={styles.permissionContent}>
+          <Text style={styles.permissionTitle}>📷 Доступ к камере</Text>
+          <Text style={styles.permissionText}>
+            AllergyAR требуется доступ к камере для сканирования упаковок продуктов и
+            распознавания состава в режиме реального времени.
+          </Text>
+          <TouchableOpacity
+            style={styles.permissionButton}
+            activeOpacity={0.85}
+            onPress={requestPermission}
+          >
+            <Text style={styles.permissionButtonText}>Разрешить доступ к камере</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.settingsLinkButton}
+            activeOpacity={0.7}
+            onPress={() => Linking.openSettings()}
+          >
+            <Text style={styles.settingsLinkText}>Открыть настройки приложения</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  if (!device) {
+    return (
+      <View style={styles.permissionContainer}>
+        <ActivityIndicator size="large" color="#10B981" />
+        <Text style={styles.loadingText}>Загрузка камеры...</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
+      {/* Camera */}
+      <Camera
+        ref={cameraRef}
+        device={device}
+        isActive={isFocused && !scanResult}
+        style={StyleSheet.absoluteFill}
+        photo={true}
+      />
+
+      {/* Header overlay */}
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.settingsButton}
@@ -106,20 +276,39 @@ export default function ScannerScreen() {
         >
           <Text style={styles.settingsText}>⚙</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.resetButton}
-          activeOpacity={0.8}
-          onPress={handleReset}
-        >
-          <Text style={styles.resetText}>Сбросить обучение</Text>
-        </TouchableOpacity>
+        {scanResult ? (
+          <TouchableOpacity
+            style={styles.rescanButton}
+            activeOpacity={0.8}
+            onPress={handleRescan}
+          >
+            <Text style={styles.rescanText}>🔄 Сканировать снова</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.resetButton}
+            activeOpacity={0.8}
+            onPress={handleReset}
+          >
+            <Text style={styles.resetText}>Сбросить обучение</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
-      <View style={styles.camera}>
+      {/* Hint and frame */}
+      <View style={styles.overlayHint}>
         <View style={styles.hint}>
-          <Text style={styles.hintText}>Наведите камеру на упаковку</Text>
+          <Text style={styles.hintText}>
+            {isScanning ? '🔍 Сканирование...' : 'Наведите камеру на упаковку'}
+          </Text>
         </View>
-        <View style={styles.centerFrame} />
+        {!scanResult && <View style={styles.centerFrame} />}
+        {/* Debug text display */}
+        {!scanResult && (
+          <View style={styles.debugContainer}>
+            <Text style={styles.debugText}>{debugText}</Text>
+          </View>
+        )}
       </View>
 
       {scanResult && (
@@ -156,6 +345,11 @@ export default function ScannerScreen() {
 
             {isExpanded && (
               <View style={styles.detailsPanel}>
+                <View style={styles.disclaimerBox}>
+                  <Text style={styles.disclaimerText}>
+                    ⚠️ Результат носит информационный характер — сверьтесь с оригинальной маркировкой
+                  </Text>
+                </View>
                 <View style={styles.warningBox}>
                   <Text style={styles.warningTitle}>
                     {scanResult.status === 'safe'
@@ -178,20 +372,33 @@ export default function ScannerScreen() {
         </View>
       )}
 
-      <View style={styles.testPanel}>
-        <Text style={styles.testPanelTitle}>Тестовое сканирование</Text>
-        <View style={styles.testButtons}>
-          {TEST_PRODUCTS.map((p) => (
-            <TouchableOpacity
-              key={p.label}
-              style={styles.testButton}
-              activeOpacity={0.8}
-              onPress={() => handleScan(p.name)}
-            >
-              <Text style={styles.testButtonText}>{p.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+      {/* Collapsible test panel */}
+      <View style={styles.testPanelContainer}>
+        <TouchableOpacity
+          style={styles.testPanelToggle}
+          activeOpacity={0.85}
+          onPress={() => setShowTestPanel((prev) => !prev)}
+        >
+          <Text style={styles.testPanelToggleText}>
+            {showTestPanel ? '▼' : '▲'} Тест (для отладки)
+          </Text>
+        </TouchableOpacity>
+        {showTestPanel && (
+          <View style={styles.testPanel}>
+            <View style={styles.testButtons}>
+              {TEST_PRODUCTS.map((p) => (
+                <TouchableOpacity
+                  key={p.label}
+                  style={styles.testButton}
+                  activeOpacity={0.8}
+                  onPress={() => handleScan(p.name)}
+                >
+                  <Text style={styles.testButtonText}>{p.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -201,6 +408,58 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#000000',
+  },
+  permissionContainer: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  permissionContent: {
+    alignItems: 'center',
+    maxWidth: 360,
+  },
+  permissionTitle: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  permissionText: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#475569',
+    textAlign: 'center',
+    marginBottom: 32,
+  },
+  permissionButton: {
+    backgroundColor: '#10B981',
+    borderRadius: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    marginBottom: 16,
+    width: '100%',
+    alignItems: 'center',
+  },
+  permissionButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  settingsLinkButton: {
+    paddingVertical: 12,
+  },
+  settingsLinkText: {
+    color: '#10B981',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#64748B',
   },
   header: {
     position: 'absolute',
@@ -238,17 +497,32 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  camera: {
-    flex: 1,
-    width: '100%',
+  rescanButton: {
+    height: 44,
+    backgroundColor: 'rgba(16, 185, 129, 0.9)',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rescanText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  overlayHint: {
+    position: 'absolute',
+    top: 104,
+    left: 0,
+    right: 0,
+    bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#111827',
-    paddingBottom: 140,
+    pointerEvents: 'none',
   },
   hint: {
     position: 'absolute',
-    top: 104,
+    top: 0,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -268,6 +542,23 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#10B981',
     borderRadius: 24,
+  },
+  debugContainer: {
+    position: 'absolute',
+    bottom: -80,
+    left: 20,
+    right: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    maxHeight: 60,
+  },
+  debugText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '500',
+    lineHeight: 16,
   },
   cardContainer: {
     position: 'absolute',
@@ -376,25 +667,47 @@ fontSize: 13,
 fontWeight: '600',
 marginTop: 10,
 },
-testPanel: {
+disclaimerBox: {
+backgroundColor: 'rgba(251, 191, 36, 0.15)',
+borderRadius: 12,
+padding: 12,
+marginBottom: 12,
+borderWidth: 1,
+borderColor: 'rgba(251, 191, 36, 0.3)',
+},
+disclaimerText: {
+color: '#FCD34D',
+fontSize: 12,
+fontWeight: '600',
+textAlign: 'center',
+lineHeight: 18,
+},
+testPanelContainer: {
 position: 'absolute',
 bottom: 0,
 left: 0,
 right: 0,
-backgroundColor: '#FFFFFF',
-paddingTop: 16,
-paddingHorizontal: 20,
-paddingBottom: 32,
-borderTopLeftRadius: 24,
-borderTopRightRadius: 24,
-elevation: 12,
 zIndex: 10,
 },
-testPanelTitle: {
-fontSize: 14,
+testPanelToggle: {
+backgroundColor: 'rgba(255, 255, 255, 0.95)',
+paddingVertical: 10,
+alignItems: 'center',
+borderTopWidth: 1,
+borderTopColor: '#E2E8F0',
+},
+testPanelToggleText: {
+fontSize: 13,
 fontWeight: '600',
 color: '#64748B',
-marginBottom: 14,
+},
+testPanel: {
+backgroundColor: '#FFFFFF',
+paddingTop: 12,
+paddingHorizontal: 20,
+paddingBottom: 32,
+borderTopWidth: 1,
+borderTopColor: '#E2E8F0',
 },
 testButtons: {
 flexDirection: 'row',
