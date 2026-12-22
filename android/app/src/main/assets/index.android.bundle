@@ -817,7 +817,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
    */
 
   _reactNative.AppRegistry.registerComponent(require(_dependencyMap[3]).name, () => _App.default);
-},0,[1,3,492,907]);
+},0,[1,3,492,910]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use strict';
   'use client';
@@ -42164,7 +42164,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       })]
     });
   }
-},492,[3,50,1,493,733,734,744,193,788,790,613]);
+},492,[3,50,1,493,733,734,744,193,791,793,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -61541,59 +61541,31 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   var _reactNative = require(_dependencyMap[4]);
   var _asyncStorage = require(_dependencyMap[0]).default(require(_dependencyMap[5]));
   var _textRecognition = require(_dependencyMap[2]).default(require(_dependencyMap[6]));
-  var _jsxRuntime = require(_dependencyMap[7]);
-  var {
-    width
-  } = _reactNative.Dimensions.get('window');
-  var TEST_PRODUCTS = [{
-    label: 'Скан: Шоколад молочный Babyfox',
-    name: 'Шоколад молочный Babyfox'
-  }, {
-    label: 'Скан: Самокат» 3,2%',
-    name: 'Самокат» 3,2%'
-  }, {
-    label: 'Скан: Нектар «ФрутоНяня» Банан с мякотью',
-    name: 'Нектар «ФрутоНяня» Банан с мякотью'
-  }];
-  var STATUS_CONFIG = {
-    safe: {
-      color: '#10B981',
-      bg: '#ECFDF5',
-      text: 'БЕЗОПАСНО ДЛЯ ВАС'
-    },
-    danger: {
-      color: '#EF4444',
-      bg: '#FEF2F2',
-      text: 'ОПАСНО: содержит '
-    },
-    trace: {
-      color: '#F59E0B',
-      bg: '#FFFBEB',
-      text: 'ВОЗМОЖНЫ СЛЕДЫ: '
-    }
-  };
+  var _OnboardingModal = require(_dependencyMap[0]).default(require(_dependencyMap[7]));
+  var _ScanResultCard = require(_dependencyMap[0]).default(require(_dependencyMap[8]));
+  var _jsxRuntime = require(_dependencyMap[9]);
+  var ONBOARDING_STORAGE_KEY = '@allergyar_onboarding_seen';
   function ScannerScreen() {
-    var navigation = (0, require(_dependencyMap[8]).useNavigation)();
-    var isFocused = (0, require(_dependencyMap[8]).useIsFocused)();
+    var navigation = (0, require(_dependencyMap[10]).useNavigation)();
+    var isFocused = (0, require(_dependencyMap[10]).useIsFocused)();
     var [profile, setProfile] = (0, _react.useState)(null);
     var [scanResult, setScanResult] = (0, _react.useState)(null);
-    var [isExpanded, setIsExpanded] = (0, _react.useState)(false);
-    var [showTestPanel, setShowTestPanel] = (0, _react.useState)(false);
     var [isScanning, setIsScanning] = (0, _react.useState)(false);
     var [debugText, setDebugText] = (0, _react.useState)('Инициализация...');
-    var expandAnim = (0, _react.useRef)(new _reactNative.Animated.Value(0)).current;
+    var [showOnboarding, setShowOnboarding] = (0, _react.useState)(false);
     var cameraRef = (0, _react.useRef)(null);
     var scanIntervalRef = (0, _react.useRef)(null);
 
-    // Camera permissions
+    // Разрешения камеры
     var {
       hasPermission,
       requestPermission
-    } = (0, require(_dependencyMap[9]).useCameraPermission)();
-    var device = (0, require(_dependencyMap[9]).useCameraDevice)('back');
+    } = (0, require(_dependencyMap[11]).useCameraPermission)();
+    var device = (0, require(_dependencyMap[11]).useCameraDevice)('back');
     var handleReset = (0, _react.useCallback)(/*#__PURE__*/(0, _asyncToGenerator2.default)(function* () {
       try {
-        yield _asyncStorage.default.removeItem(require(_dependencyMap[10]).ROOT_STORAGE_KEY);
+        yield _asyncStorage.default.removeItem(require(_dependencyMap[12]).ROOT_STORAGE_KEY);
+        yield _asyncStorage.default.removeItem(ONBOARDING_STORAGE_KEY);
       } catch {
         // ignore
       }
@@ -61601,48 +61573,41 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }), [navigation]);
     var loadProfile = (0, _react.useCallback)(/*#__PURE__*/(0, _asyncToGenerator2.default)(function* () {
       try {
-        var raw = yield _asyncStorage.default.getItem(require(_dependencyMap[10]).ROOT_STORAGE_KEY);
+        var raw = yield _asyncStorage.default.getItem(require(_dependencyMap[12]).ROOT_STORAGE_KEY);
         if (raw) setProfile(JSON.parse(raw));
       } catch {
         // ignore
       }
     }), []);
-    var handleScan = (0, _react.useCallback)(productName => {
-      var product = (0, require(_dependencyMap[11]).findProductByName)(productName);
-      if (!product) return;
-      var selected = profile?.selectedAllergens ?? [];
-      var result = (0, require(_dependencyMap[12]).scanProduct)(product, selected);
-      setScanResult(result);
-      setIsExpanded(false);
-      expandAnim.setValue(0);
-    }, [profile, expandAnim]);
-    var handleToggleDetails = (0, _react.useCallback)(() => {
-      setIsExpanded(prev => {
-        var next = !prev;
-        _reactNative.Animated.timing(expandAnim, {
-          toValue: next ? 1 : 0,
-          duration: 250,
-          easing: _reactNative.Easing.out(_reactNative.Easing.cubic),
-          useNativeDriver: false
-        }).start();
-        return next;
-      });
-    }, [expandAnim]);
+    var checkOnboarding = (0, _react.useCallback)(/*#__PURE__*/(0, _asyncToGenerator2.default)(function* () {
+      try {
+        var seen = yield _asyncStorage.default.getItem(ONBOARDING_STORAGE_KEY);
+        if (!seen) {
+          setShowOnboarding(true);
+        }
+      } catch {
+        // ignore
+      }
+    }), []);
+    var completeOnboarding = (0, _react.useCallback)(/*#__PURE__*/(0, _asyncToGenerator2.default)(function* () {
+      try {
+        yield _asyncStorage.default.setItem(ONBOARDING_STORAGE_KEY, 'true');
+        setShowOnboarding(false);
+      } catch {
+        // ignore
+      }
+    }), []);
     var handleRescan = (0, _react.useCallback)(() => {
       setScanResult(null);
-      setIsExpanded(false);
-      expandAnim.setValue(0);
-    }, [expandAnim]);
+    }, []);
 
-    // Auto-scanning with OCR
+    // Автосканирование через OCR
     var performOCRScan = (0, _react.useCallback)(/*#__PURE__*/(0, _asyncToGenerator2.default)(function* () {
       if (!cameraRef.current || isScanning || scanResult) return;
       setIsScanning(true);
       setDebugText('📸 Захват кадра...');
       try {
         var photoPath = null;
-
-        // Пытаемся сначала takeSnapshot (быстрее), затем takePhoto
         try {
           var snapshot = yield cameraRef.current.takeSnapshot({
             quality: 70
@@ -61655,7 +61620,6 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           console.log('takeSnapshot failed, trying takePhoto...', snapshotError);
           setDebugText('⚠️ Snapshot не поддерживается, пробую takePhoto...');
           var photo = yield cameraRef.current.takePhoto({
-            qualityPrioritization: 'speed',
             enableShutterSound: false
           });
           if (photo?.path) {
@@ -61667,24 +61631,18 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           setDebugText('❌ Не удалось получить изображение');
           return;
         }
-
-        // Убедимся, что путь начинается с file://
         var imagePath = photoPath.startsWith('file://') ? photoPath : `file://${photoPath}`;
         setDebugText('🔍 Распознавание текста...');
-
-        // Распознавание с использованием LATIN скрипта (поддерживает кириллицу)
         var result = yield _textRecognition.default.recognize(imagePath, _textRecognition.TextRecognitionScript.LATIN);
         var ocrText = result.text;
         console.log('✅ OCR Text:', ocrText);
-
-        // Показываем первые 60 символов на экране
         var displayText = ocrText.length > 60 ? `OCR: ${ocrText.substring(0, 60)}...` : `OCR: ${ocrText}`;
         setDebugText(displayText);
-        var product = (0, require(_dependencyMap[11]).findProductByOCRText)(ocrText);
+        var product = (0, require(_dependencyMap[13]).findProductByOCRText)(ocrText);
         if (product) {
           setDebugText(`✅ Найден: ${product.name}`);
           var selected = profile?.selectedAllergens ?? [];
-          var scanRes = (0, require(_dependencyMap[12]).scanProduct)(product, selected);
+          var scanRes = (0, require(_dependencyMap[14]).scanProduct)(product, selected);
           setScanResult(scanRes);
           if (scanIntervalRef.current) {
             clearInterval(scanIntervalRef.current);
@@ -61702,9 +61660,9 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
     }), [isScanning, scanResult, profile]);
 
-    // Auto-scan interval
+    // Интервал автосканирования (на паузе во время обучения или показа карточки)
     (0, _react.useEffect)(() => {
-      if (!hasPermission || !device || scanResult) {
+      if (!hasPermission || !device || scanResult || showOnboarding) {
         if (scanIntervalRef.current) {
           clearInterval(scanIntervalRef.current);
           scanIntervalRef.current = null;
@@ -61720,40 +61678,38 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           scanIntervalRef.current = null;
         }
       };
-    }, [hasPermission, device, scanResult, performOCRScan]);
+    }, [hasPermission, device, scanResult, showOnboarding, performOCRScan]);
     (0, _react.useEffect)(() => {
       loadProfile();
-    }, [loadProfile]);
-    var matchedLabels = scanResult?.matchedAllergens.map(require(_dependencyMap[13]).getAllergenLabel).join(', ') ?? '';
-    var traceLabels = scanResult?.matchedTraceAllergens.map(require(_dependencyMap[13]).getAllergenLabel).join(', ') ?? '';
-    var cfg = scanResult ? STATUS_CONFIG[scanResult.status] : STATUS_CONFIG.safe;
+      checkOnboarding();
+    }, [loadProfile, checkOnboarding]);
 
-    // Permission screen
+    // Экран запроса разрешений
     if (!hasPermission) {
       return /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-        style: styles.permissionContainer,
+        style: require(_dependencyMap[15]).styles.permissionContainer,
         children: /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-          style: styles.permissionContent,
+          style: require(_dependencyMap[15]).styles.permissionContent,
           children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-            style: styles.permissionTitle,
+            style: require(_dependencyMap[15]).styles.permissionTitle,
             children: "\uD83D\uDCF7 \u0414\u043E\u0441\u0442\u0443\u043F \u043A \u043A\u0430\u043C\u0435\u0440\u0435"
           }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-            style: styles.permissionText,
+            style: require(_dependencyMap[15]).styles.permissionText,
             children: "AllergyAR \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u043A\u0430\u043C\u0435\u0440\u0435 \u0434\u043B\u044F \u0441\u043A\u0430\u043D\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F \u0443\u043F\u0430\u043A\u043E\u0432\u043E\u043A \u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432 \u0438 \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u044F \u0441\u043E\u0441\u0442\u0430\u0432\u0430 \u0432 \u0440\u0435\u0436\u0438\u043C\u0435 \u0440\u0435\u0430\u043B\u044C\u043D\u043E\u0433\u043E \u0432\u0440\u0435\u043C\u0435\u043D\u0438."
           }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
-            style: styles.permissionButton,
+            style: require(_dependencyMap[15]).styles.permissionButton,
             activeOpacity: 0.85,
             onPress: requestPermission,
             children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-              style: styles.permissionButtonText,
+              style: require(_dependencyMap[15]).styles.permissionButtonText,
               children: "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u043A\u0430\u043C\u0435\u0440\u0435"
             })
           }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
-            style: styles.settingsLinkButton,
+            style: require(_dependencyMap[15]).styles.settingsLinkButton,
             activeOpacity: 0.7,
             onPress: () => _reactNative.Linking.openSettings(),
             children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-              style: styles.settingsLinkText,
+              style: require(_dependencyMap[15]).styles.settingsLinkText,
               children: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F"
             })
           })]
@@ -61762,313 +61718,469 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     if (!device) {
       return /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-        style: styles.permissionContainer,
+        style: require(_dependencyMap[15]).styles.permissionContainer,
         children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.ActivityIndicator, {
           size: "large",
           color: "#10B981"
         }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-          style: styles.loadingText,
+          style: require(_dependencyMap[15]).styles.loadingText,
           children: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u043A\u0430\u043C\u0435\u0440\u044B..."
         })]
       });
     }
     return /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-      style: styles.container,
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Camera, {
+      style: require(_dependencyMap[15]).styles.container,
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[11]).Camera, {
         ref: cameraRef,
         device: device,
-        isActive: isFocused && !scanResult,
+        isActive: isFocused && !showOnboarding,
         style: _reactNative.StyleSheet.absoluteFill,
         photo: true
       }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-        style: styles.header,
+        style: require(_dependencyMap[15]).styles.header,
         children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
-          style: styles.settingsButton,
+          style: require(_dependencyMap[15]).styles.settingsButton,
           activeOpacity: 0.8,
           onPress: () => navigation.navigate('AllergenProfile'),
           children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-            style: styles.settingsText,
+            style: require(_dependencyMap[15]).styles.settingsText,
             children: "\u2699"
           })
         }), scanResult ? /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
-          style: styles.rescanButton,
+          style: require(_dependencyMap[15]).styles.rescanButton,
           activeOpacity: 0.8,
           onPress: handleRescan,
           children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-            style: styles.rescanText,
+            style: require(_dependencyMap[15]).styles.rescanText,
             children: "\uD83D\uDD04 \u0421\u043A\u0430\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u043D\u043E\u0432\u0430"
           })
         }) : /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
-          style: styles.resetButton,
+          style: require(_dependencyMap[15]).styles.resetButton,
           activeOpacity: 0.8,
           onPress: handleReset,
           children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-            style: styles.resetText,
+            style: require(_dependencyMap[15]).styles.resetText,
             children: "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u0435"
           })
         })]
       }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-        style: styles.overlayHint,
+        style: require(_dependencyMap[15]).styles.overlayHint,
         children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-          style: styles.hint,
+          style: require(_dependencyMap[15]).styles.hint,
           children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-            style: styles.hintText,
+            style: require(_dependencyMap[15]).styles.hintText,
             children: isScanning ? '🔍 Сканирование...' : 'Наведите камеру на упаковку'
           })
         }), !scanResult && /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-          style: styles.centerFrame
+          style: require(_dependencyMap[15]).styles.centerFrame
         }), !scanResult && /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-          style: styles.debugContainer,
+          style: require(_dependencyMap[15]).styles.debugContainer,
           children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-            style: styles.debugText,
+            style: require(_dependencyMap[15]).styles.debugText,
             children: debugText
           })
         })]
-      }), scanResult && /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-        style: styles.cardContainer,
-        children: /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-          style: styles.card,
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-            style: styles.cardTop,
-            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-              style: [styles.badge, {
-                backgroundColor: cfg.bg
-              }],
-              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-                style: [styles.badgeText, {
-                  color: cfg.color
-                }],
-                children: scanResult.status === 'safe' ? cfg.text : cfg.text + (matchedLabels || traceLabels)
-              })
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
-              onPress: () => setScanResult(null),
-              style: styles.closeBtn,
-              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-                style: styles.closeBtnText,
-                children: "\u2715"
-              })
-            })]
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-            style: styles.productName,
-            children: scanResult.product?.name
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
-            style: styles.detailsButton,
-            activeOpacity: 0.85,
-            onPress: handleToggleDetails,
-            children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-              style: styles.detailsButtonText,
-              children: isExpanded ? 'Свернуть состав' : 'Подробнее'
-            })
-          }), isExpanded && /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-            style: styles.detailsPanel,
-            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-              style: styles.disclaimerBox,
-              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-                style: styles.disclaimerText,
-                children: "\u26A0\uFE0F \u0420\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442 \u043D\u043E\u0441\u0438\u0442 \u0438\u043D\u0444\u043E\u0440\u043C\u0430\u0446\u0438\u043E\u043D\u043D\u044B\u0439 \u0445\u0430\u0440\u0430\u043A\u0442\u0435\u0440 \u2014 \u0441\u0432\u0435\u0440\u044C\u0442\u0435\u0441\u044C \u0441 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u044C\u043D\u043E\u0439 \u043C\u0430\u0440\u043A\u0438\u0440\u043E\u0432\u043A\u043E\u0439"
-              })
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-              style: styles.warningBox,
-              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-                style: styles.warningTitle,
-                children: scanResult.status === 'safe' ? 'В составе не обнаружены ваши аллергены' : scanResult.status === 'danger' ? 'Обнаружены аллергены, на которые у вас аллергия' : 'Возможны следы аллергенов'
-              })
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-              style: styles.ingredientsTitle,
-              children: "\u041F\u043E\u043B\u043D\u044B\u0439 \u0441\u043E\u0441\u0442\u0430\u0432:"
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-              style: styles.ingredients,
-              children: scanResult.product?.ingredients
-            }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.Text, {
-              style: styles.matchedTitle,
-              children: ["\u041D\u0430\u0439\u0434\u0435\u043D\u043D\u044B\u0435 \u0432\u0445\u043E\u0436\u0434\u0435\u043D\u0438\u044F: ", matchedLabels || traceLabels || '—']
-            })]
-          })]
-        })
-      }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-        style: styles.testPanelContainer,
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
-          style: styles.testPanelToggle,
-          activeOpacity: 0.85,
-          onPress: () => setShowTestPanel(prev => !prev),
-          children: /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.Text, {
-            style: styles.testPanelToggleText,
-            children: [showTestPanel ? '▼' : '▲', " \u0422\u0435\u0441\u0442 (\u0434\u043B\u044F \u043E\u0442\u043B\u0430\u0434\u043A\u0438)"]
-          })
-        }), showTestPanel && /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-          style: styles.testPanel,
-          children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
-            style: styles.testButtons,
-            children: TEST_PRODUCTS.map(p => /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
-              style: styles.testButton,
-              activeOpacity: 0.8,
-              onPress: () => handleScan(p.name),
-              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
-                style: styles.testButtonText,
-                children: p.label
-              })
-            }, p.label))
-          })
-        })]
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_OnboardingModal.default, {
+        visible: showOnboarding && !scanResult,
+        onComplete: completeOnboarding
+      }), scanResult && /*#__PURE__*/(0, _jsxRuntime.jsx)(_ScanResultCard.default, {
+        scanResult: scanResult,
+        onClose: () => setScanResult(null)
       })]
     });
   }
+},744,[3,345,8,50,1,494,745,746,747,193,613,748,732,788,789,790]);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
+  Object.defineProperty(exports, "__esModule", {
+    value: true
+  });
+  exports.default = exports.TextRecognitionScript = undefined;
+  var _reactNative = require(_dependencyMap[0]);
+  var TextRecognitionScript = exports.TextRecognitionScript = /*#__PURE__*/function (TextRecognitionScript) {
+    TextRecognitionScript["LATIN"] = "Latin";
+    TextRecognitionScript["CHINESE"] = "Chinese";
+    TextRecognitionScript["DEVANAGARI"] = "Devanagari";
+    TextRecognitionScript["JAPANESE"] = "Japanese";
+    TextRecognitionScript["KOREAN"] = "Korean";
+    return TextRecognitionScript;
+  }({});
+  var LINKING_ERROR = "The package '@react-native-ml-kit/text-recognition' doesn't seem to be linked. Make sure: \n\n- You rebuilt the app after installing the package\n- You are not using Expo managed workflow\n";
+  var NativeTextRecognition = _reactNative.NativeModules.TextRecognition ? _reactNative.NativeModules.TextRecognition : new Proxy({}, {
+    get() {
+      throw new Error(LINKING_ERROR);
+    }
+  });
+  var TextRecognition = {
+    /**
+     * Recognize text in the image.
+     *
+     * @param imageURL The URL/path of the image to process.
+     *
+     * @param [script=TextRecognitionScript.LATIN] The language script to recognize.
+     * Supported languages are Latin, Chinese, Devanagari, Japanese, and Korean.
+     *
+     * @returns Text recognition result
+     */
+    recognize: (imageURL, script = TextRecognitionScript.LATIN) => {
+      return NativeTextRecognition.recognize(imageURL, script);
+    }
+  };
+  var _default = exports.default = TextRecognition;
+},745,[1]);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
+  Object.defineProperty(exports, "__esModule", {
+    value: true
+  });
+  exports.default = OnboardingModal;
+  var _react = require(_dependencyMap[0]).default(require(_dependencyMap[1]));
+  var _reactNative = require(_dependencyMap[2]);
+  var _jsxRuntime = require(_dependencyMap[3]);
+  var {
+    width
+  } = _reactNative.Dimensions.get('window');
+  function OnboardingModal({
+    visible,
+    onComplete
+  }) {
+    var [slide, setSlide] = (0, _react.useState)(0);
+    var handleNext = () => {
+      if (slide === 1) {
+        onComplete();
+        setSlide(0); // Reset for next time
+      } else {
+        setSlide(1);
+      }
+    };
+    var handleSkip = () => {
+      setSlide(0); // Reset
+      onComplete();
+    };
+    if (!visible) return null;
+    return /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Modal, {
+      transparent: true,
+      visible: visible,
+      animationType: "fade",
+      children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+        style: styles.onboardingOverlay,
+        children: /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+          style: styles.onboardingContainer,
+          children: [slide === 0 ? /*#__PURE__*/(0, _jsxRuntime.jsxs)(_jsxRuntime.Fragment, {
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+              style: styles.slideIconContainer,
+              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                style: styles.slideIcon,
+                children: "\uD83D\uDCF7"
+              })
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+              style: styles.onboardingTitle,
+              children: "\u041A\u0430\u043A \u0441\u043A\u0430\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C"
+            }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+              style: styles.onboardingContent,
+              children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                style: styles.onboardingText,
+                children: "\u2022 \u0414\u0435\u0440\u0436\u0438\u0442\u0435 \u043F\u0440\u043E\u0434\u0443\u043A\u0442 \u0432 \u0446\u0435\u043D\u0442\u0440\u0435 \u0440\u0430\u043C\u043A\u0438"
+              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                style: styles.onboardingText,
+                children: "\u2022 \u0421\u0442\u0430\u0440\u0430\u0439\u0442\u0435\u0441\u044C, \u0447\u0442\u043E\u0431\u044B \u0443\u043F\u0430\u043A\u043E\u0432\u043A\u0430 \u0431\u044B\u043B\u0430 \u0432 \u043A\u0430\u0434\u0440\u0435 \u0446\u0435\u043B\u0438\u043A\u043E\u043C"
+              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                style: styles.onboardingText,
+                children: "\u2022 \u041D\u0430\u0432\u0435\u0434\u0438\u0442\u0435 \u043A\u0430\u043C\u0435\u0440\u0443 \u2014 \u0441\u043A\u0430\u043D\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435 \u043D\u0430\u0447\u043D\u0451\u0442\u0441\u044F \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438"
+              })]
+            })]
+          }) : /*#__PURE__*/(0, _jsxRuntime.jsxs)(_jsxRuntime.Fragment, {
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+              style: styles.colorScaleContainer,
+              children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+                style: [styles.colorScaleItem, styles.colorScaleSafe],
+                children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                  style: [styles.colorScaleText, {
+                    color: '#10B981'
+                  }],
+                  children: "\u0411\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u043E"
+                })
+              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+                style: [styles.colorScaleItem, styles.colorScaleWarning],
+                children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                  style: [styles.colorScaleText, {
+                    color: '#F59E0B'
+                  }],
+                  children: "\u0421\u043B\u0435\u0434\u044B"
+                })
+              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+                style: [styles.colorScaleItem, styles.colorScaleDanger],
+                children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                  style: [styles.colorScaleText, {
+                    color: '#EF4444'
+                  }],
+                  children: "\u041E\u043F\u0430\u0441\u043D\u043E"
+                })
+              })]
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+              style: styles.onboardingTitle,
+              children: "\u041E\u0446\u0435\u043D\u043A\u0430 \u0438 \u0446\u0432\u0435\u0442\u0430"
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+              style: styles.onboardingDescription,
+              children: "\u0426\u0432\u0435\u0442 \u043F\u043B\u0430\u0448\u043A\u0438 \u0441\u0440\u0430\u0437\u0443 \u043F\u043E\u043A\u0430\u0436\u0435\u0442, \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u0435\u043D \u043B\u0438 \u043F\u0440\u043E\u0434\u0443\u043A\u0442 \u0441 \u0443\u0447\u0451\u0442\u043E\u043C \u0432\u0430\u0448\u0438\u0445 \u0430\u043B\u043B\u0435\u0440\u0433\u0435\u043D\u043E\u0432"
+            })]
+          }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+            style: styles.onboardingFooter,
+            children: [slide === 0 && /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
+              style: styles.skipButton,
+              onPress: handleSkip,
+              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                style: styles.skipButtonText,
+                children: "\u041F\u0440\u043E\u043F\u0443\u0441\u0442\u0438\u0442\u044C"
+              })
+            }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+              style: styles.dotContainer,
+              children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                style: [styles.dot, slide === 0 && styles.activeDot],
+                children: "\u2022"
+              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                style: [styles.dot, slide === 1 && styles.activeDot],
+                children: "\u2022"
+              })]
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
+              style: styles.nextButton,
+              onPress: handleNext,
+              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+                style: styles.nextButtonText,
+                children: slide === 0 ? 'Далее' : 'Начать скан'
+              })
+            })]
+          })]
+        })
+      })
+    });
+  }
   var styles = _reactNative.StyleSheet.create({
-    container: {
+    onboardingOverlay: {
       flex: 1,
-      backgroundColor: '#000000'
-    },
-    permissionContainer: {
-      flex: 1,
-      backgroundColor: '#F8FAFC',
+      backgroundColor: 'rgba(15, 23, 42, 0.95)',
       justifyContent: 'center',
-      alignItems: 'center',
-      paddingHorizontal: 24
-    },
-    permissionContent: {
-      alignItems: 'center',
-      maxWidth: 360
-    },
-    permissionTitle: {
-      fontSize: 28,
-      fontWeight: '800',
-      color: '#0F172A',
-      marginBottom: 16,
-      textAlign: 'center'
-    },
-    permissionText: {
-      fontSize: 16,
-      lineHeight: 24,
-      color: '#475569',
-      textAlign: 'center',
-      marginBottom: 32
-    },
-    permissionButton: {
-      backgroundColor: '#10B981',
-      borderRadius: 16,
-      paddingVertical: 16,
-      paddingHorizontal: 32,
-      marginBottom: 16,
-      width: '100%',
       alignItems: 'center'
     },
-    permissionButtonText: {
-      color: '#FFFFFF',
+    onboardingContainer: {
+      width: width - 40,
+      backgroundColor: '#FFFFFF',
+      borderRadius: 20,
+      padding: 24
+    },
+    slideIconContainer: {
+      alignItems: 'center',
+      marginBottom: 20
+    },
+    slideIcon: {
+      fontSize: 48,
+      textAlign: 'center'
+    },
+    onboardingTitle: {
+      fontSize: 22,
+      fontWeight: '700',
+      color: '#0F172A',
+      textAlign: 'center',
+      marginBottom: 16
+    },
+    onboardingContent: {
+      marginVertical: 12
+    },
+    onboardingText: {
       fontSize: 16,
+      color: '#475569',
+      lineHeight: 24,
+      marginVertical: 4,
+      textAlign: 'center'
+    },
+    onboardingDescription: {
+      fontSize: 15,
+      color: '#64748B',
+      textAlign: 'center',
+      marginTop: 12,
+      lineHeight: 22
+    },
+    colorScaleContainer: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      marginBottom: 20
+    },
+    colorScaleItem: {
+      width: 100,
+      borderRadius: 12,
+      paddingVertical: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginHorizontal: 4
+    },
+    colorScaleSafe: {
+      backgroundColor: '#ECFDF5',
+      borderColor: '#10B981',
+      borderWidth: 1
+    },
+    colorScaleWarning: {
+      backgroundColor: '#FFFBEB',
+      borderColor: '#F59E0B',
+      borderWidth: 1
+    },
+    colorScaleDanger: {
+      backgroundColor: '#FEF2F2',
+      borderColor: '#EF4444',
+      borderWidth: 1
+    },
+    colorScaleText: {
+      fontSize: 13,
       fontWeight: '700'
     },
-    settingsLinkButton: {
-      paddingVertical: 12
-    },
-    settingsLinkText: {
-      color: '#10B981',
-      fontSize: 15,
-      fontWeight: '600'
-    },
-    loadingText: {
-      marginTop: 16,
-      fontSize: 16,
-      color: '#64748B'
-    },
-    header: {
-      position: 'absolute',
-      top: 44,
-      left: 0,
-      right: 0,
-      paddingHorizontal: 20,
+    onboardingFooter: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      zIndex: 20
+      marginTop: 24
     },
-    settingsButton: {
-      width: 44,
-      height: 44,
-      backgroundColor: 'rgba(255,255,255,0.16)',
-      borderRadius: 14,
-      alignItems: 'center',
-      justifyContent: 'center'
+    skipButton: {
+      padding: 8
     },
-    settingsText: {
-      color: '#FFFFFF',
-      fontSize: 22
-    },
-    resetButton: {
-      height: 44,
-      backgroundColor: 'rgba(255,255,255,0.16)',
-      borderRadius: 14,
-      paddingHorizontal: 16,
-      alignItems: 'center',
-      justifyContent: 'center'
-    },
-    resetText: {
-      color: '#FFFFFF',
-      fontSize: 13,
+    skipButtonText: {
+      color: '#64748B',
+      fontSize: 15,
       fontWeight: '600'
     },
-    rescanButton: {
-      height: 44,
-      backgroundColor: 'rgba(16, 185, 129, 0.9)',
+    nextButton: {
+      backgroundColor: '#10B981',
       borderRadius: 14,
-      paddingHorizontal: 16,
-      alignItems: 'center',
-      justifyContent: 'center'
+      paddingVertical: 12,
+      paddingHorizontal: 24
     },
-    rescanText: {
+    nextButtonText: {
       color: '#FFFFFF',
-      fontSize: 13,
+      fontSize: 15,
       fontWeight: '700'
     },
-    overlayHint: {
-      position: 'absolute',
-      top: 104,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      justifyContent: 'center',
-      alignItems: 'center',
-      pointerEvents: 'none'
+    dotContainer: {
+      flexDirection: 'row',
+      gap: 8
     },
-    hint: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      alignItems: 'center'
+    dot: {
+      fontSize: 16,
+      color: '#CBD5E1'
     },
-    hintText: {
-      color: '#FFFFFF',
-      fontSize: 14,
-      fontWeight: '500',
-      backgroundColor: 'rgba(0,0,0,0.55)',
-      paddingHorizontal: 18,
-      paddingVertical: 9,
-      borderRadius: 20
+    activeDot: {
+      color: '#10B981'
+    }
+  });
+},746,[8,50,1,193]);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
+  Object.defineProperty(exports, "__esModule", {
+    value: true
+  });
+  exports.default = ScanResultCard;
+  var _react = require(_dependencyMap[0]).default(require(_dependencyMap[1]));
+  var _reactNative = require(_dependencyMap[2]);
+  var _jsxRuntime = require(_dependencyMap[3]);
+  var {
+    width
+  } = _reactNative.Dimensions.get('window');
+  var STATUS_CONFIG = {
+    safe: {
+      color: '#10B981',
+      bg: '#ECFDF5',
+      text: 'БЕЗОПАСНО ДЛЯ ВАС'
     },
-    centerFrame: {
-      width: 250,
-      height: 250,
-      borderWidth: 2,
-      borderColor: '#10B981',
-      borderRadius: 24
+    danger: {
+      color: '#EF4444',
+      bg: '#FEF2F2',
+      text: 'ОПАСНО: содержит '
     },
-    debugContainer: {
-      position: 'absolute',
-      bottom: -80,
-      left: 20,
-      right: 20,
-      backgroundColor: 'rgba(0, 0, 0, 0.75)',
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      maxHeight: 60
-    },
-    debugText: {
-      color: '#FFFFFF',
-      fontSize: 11,
-      fontWeight: '500',
-      lineHeight: 16
-    },
+    trace: {
+      color: '#F59E0B',
+      bg: '#FFFBEB',
+      text: 'ВОЗМОЖНЫ СЛЕДЫ: '
+    }
+  };
+  function ScanResultCard({
+    scanResult,
+    onClose
+  }) {
+    var [isExpanded, setIsExpanded] = (0, _react.useState)(false);
+    var expandAnim = (0, _react.useRef)(new _reactNative.Animated.Value(0)).current;
+    var handleToggleDetails = () => {
+      setIsExpanded(prev => {
+        var next = !prev;
+        _reactNative.Animated.timing(expandAnim, {
+          toValue: next ? 1 : 0,
+          duration: 250,
+          easing: _reactNative.Easing.out(_reactNative.Easing.cubic),
+          useNativeDriver: false
+        }).start();
+        return next;
+      });
+    };
+    var matchedLabels = scanResult.matchedAllergens.map(require(_dependencyMap[4]).getAllergenLabel).join(', ');
+    var traceLabels = scanResult.matchedTraceAllergens.map(require(_dependencyMap[4]).getAllergenLabel).join(', ');
+    var cfg = STATUS_CONFIG[scanResult.status];
+    return /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+      style: styles.cardContainer,
+      children: /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+        style: styles.card,
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+          style: styles.cardTop,
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+            style: [styles.badge, {
+              backgroundColor: cfg.bg
+            }],
+            children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+              style: [styles.badgeText, {
+                color: cfg.color
+              }],
+              children: scanResult.status === 'safe' ? cfg.text : cfg.text + (matchedLabels || traceLabels)
+            })
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
+            onPress: onClose,
+            style: styles.closeBtn,
+            children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+              style: styles.closeBtnText,
+              children: "\u2715"
+            })
+          })]
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+          style: styles.productName,
+          children: scanResult.product?.name
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.TouchableOpacity, {
+          style: styles.detailsButton,
+          activeOpacity: 0.85,
+          onPress: handleToggleDetails,
+          children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+            style: styles.detailsButtonText,
+            children: isExpanded ? 'Свернуть состав' : 'Подробнее'
+          })
+        }), isExpanded && /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+          style: styles.detailsPanel,
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+            style: styles.disclaimerBox,
+            children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+              style: styles.disclaimerText,
+              children: "\u26A0\uFE0F \u0420\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442 \u043D\u043E\u0441\u0438\u0442 \u0438\u043D\u0444\u043E\u0440\u043C\u0430\u0446\u0438\u043E\u043D\u043D\u044B\u0439 \u0445\u0430\u0440\u0430\u043A\u0442\u0435\u0440 \u2014 \u0441\u0432\u0435\u0440\u044C\u0442\u0435\u0441\u044C \u0441 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u044C\u043D\u043E\u0439 \u043C\u0430\u0440\u043A\u0438\u0440\u043E\u0432\u043A\u043E\u0439"
+            })
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+            style: styles.warningBox,
+            children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+              style: styles.warningTitle,
+              children: scanResult.status === 'safe' ? 'В составе не обнаружены ваши аллергены' : scanResult.status === 'danger' ? 'Обнаружены аллергены, на которые у вас аллергия' : 'Возможны следы аллергенов'
+            })
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+            style: styles.ingredientsTitle,
+            children: "\u041F\u043E\u043B\u043D\u044B\u0439 \u0441\u043E\u0441\u0442\u0430\u0432:"
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Text, {
+            style: styles.ingredients,
+            children: scanResult.product?.ingredients
+          }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.Text, {
+            style: styles.matchedTitle,
+            children: ["\u041D\u0430\u0439\u0434\u0435\u043D\u043D\u044B\u0435 \u0432\u0445\u043E\u0436\u0434\u0435\u043D\u0438\u044F: ", matchedLabels || traceLabels || '—']
+          })]
+        })]
+      })
+    });
+  }
+  var styles = _reactNative.StyleSheet.create({
     cardContainer: {
       position: 'absolute',
       bottom: 215,
@@ -62193,95 +62305,9 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       fontWeight: '600',
       textAlign: 'center',
       lineHeight: 18
-    },
-    testPanelContainer: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      zIndex: 10
-    },
-    testPanelToggle: {
-      backgroundColor: 'rgba(255, 255, 255, 0.95)',
-      paddingVertical: 10,
-      alignItems: 'center',
-      borderTopWidth: 1,
-      borderTopColor: '#E2E8F0'
-    },
-    testPanelToggleText: {
-      fontSize: 13,
-      fontWeight: '600',
-      color: '#64748B'
-    },
-    testPanel: {
-      backgroundColor: '#FFFFFF',
-      paddingTop: 12,
-      paddingHorizontal: 20,
-      paddingBottom: 32,
-      borderTopWidth: 1,
-      borderTopColor: '#E2E8F0'
-    },
-    testButtons: {
-      flexDirection: 'row',
-      gap: 10,
-      flexWrap: 'wrap',
-      justifyContent: 'center'
-    },
-    testButton: {
-      backgroundColor: '#F8FAFC',
-      borderRadius: 12,
-      paddingVertical: 11,
-      paddingHorizontal: 14,
-      width: (width - 50) / 2,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: '#E2E8F0'
-    },
-    testButtonText: {
-      fontSize: 13,
-      fontWeight: '600',
-      color: '#0F172A',
-      textAlign: 'center'
     }
   });
-},744,[3,345,8,50,1,494,745,193,613,746,732,786,787,743]);
-__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
-  Object.defineProperty(exports, "__esModule", {
-    value: true
-  });
-  exports.default = exports.TextRecognitionScript = undefined;
-  var _reactNative = require(_dependencyMap[0]);
-  var TextRecognitionScript = exports.TextRecognitionScript = /*#__PURE__*/function (TextRecognitionScript) {
-    TextRecognitionScript["LATIN"] = "Latin";
-    TextRecognitionScript["CHINESE"] = "Chinese";
-    TextRecognitionScript["DEVANAGARI"] = "Devanagari";
-    TextRecognitionScript["JAPANESE"] = "Japanese";
-    TextRecognitionScript["KOREAN"] = "Korean";
-    return TextRecognitionScript;
-  }({});
-  var LINKING_ERROR = "The package '@react-native-ml-kit/text-recognition' doesn't seem to be linked. Make sure: \n\n- You rebuilt the app after installing the package\n- You are not using Expo managed workflow\n";
-  var NativeTextRecognition = _reactNative.NativeModules.TextRecognition ? _reactNative.NativeModules.TextRecognition : new Proxy({}, {
-    get() {
-      throw new Error(LINKING_ERROR);
-    }
-  });
-  var TextRecognition = {
-    /**
-     * Recognize text in the image.
-     *
-     * @param imageURL The URL/path of the image to process.
-     *
-     * @param [script=TextRecognitionScript.LATIN] The language script to recognize.
-     * Supported languages are Latin, Chinese, Devanagari, Japanese, and Korean.
-     *
-     * @returns Text recognition result
-     */
-    recognize: (imageURL, script = TextRecognitionScript.LATIN) => {
-      return NativeTextRecognition.recognize(imageURL, script);
-    }
-  };
-  var _default = exports.default = TextRecognition;
-},745,[1]);
+},747,[8,50,1,193,743]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -62546,7 +62572,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
     });
   });
-},746,[747,749,760,761,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,779,783,784,752,785]);
+},748,[749,751,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,779,780,781,785,786,754,787]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63232,7 +63258,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       top: 30
     }
   });
-},747,[3,345,50,1,193,748,749,750,751,752,754,755,756]);
+},749,[3,345,50,1,193,750,751,752,753,754,756,757,758]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63281,7 +63307,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   }
   exports.RotationHelper = RotationHelper;
-},748);
+},750);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63382,7 +63408,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   exports.tryParseNativeCameraError = tryParseNativeCameraError;
-},749);
+},751);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63418,7 +63444,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     message += '\n* Make sure you rebuilt the app.';
     throw new (require(_dependencyMap[1]).CameraRuntimeError)('system/camera-module-not-found', message);
   }
-},750,[1,749]);
+},752,[1,751]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63441,7 +63467,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       return eventEmitter.addListener(DEVICES_CHANGED_NAME, callback);
     }
   };
-},751,[1]);
+},753,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63488,7 +63514,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
    * This will be replaced with a CxxTurboModule in the future.
    */
   var VisionCameraProxy = exports.VisionCameraProxy = proxy;
-},752,[null,750,753]);
+},754,[null,752,755]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63500,7 +63526,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   }
   exports.FrameProcessorsUnavailableError = FrameProcessorsUnavailableError;
-},753,[749]);
+},755,[751]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63576,7 +63602,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       color: 'rgb(255, 255, 255)'
     }
   });
-},754,[8,50,1,193]);
+},756,[8,50,1,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63585,7 +63611,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   var _reactNative = require(_dependencyMap[0]);
   // requireNativeComponent automatically resolves 'CameraView' to 'CameraViewManager'
   var NativeCameraView = exports.NativeCameraView = (0, _reactNative.requireNativeComponent)('CameraView');
-},755,[1]);
+},757,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63641,7 +63667,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   }
   var SkiaCameraCanvas = exports.SkiaCameraCanvas = _react.default.memo(SkiaCameraCanvasImpl);
-},756,[8,50,193,757,759]);
+},758,[8,50,193,759,761]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63661,7 +63687,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       throw new (require(_dependencyMap[0]).OptionalDependencyNotInstalledError)('react-native-reanimated');
     }
   });
-},757,[758,null]);
+},759,[760,null]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63703,7 +63729,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   }
   exports.OptionalDependencyNotInstalledError = OptionalDependencyNotInstalledError;
-},758);
+},760);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63723,46 +63749,46 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       throw new (require(_dependencyMap[0]).OptionalDependencyNotInstalledError)('@shopify/react-native-skia');
     }
   });
-},759,[758,null]);
-__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
-  Object.defineProperty(exports, "__esModule", {
-    value: true
-  });
-},760);
-__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
-  Object.defineProperty(exports, "__esModule", {
-    value: true
-  });
-},761);
+},761,[760,null]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
   });
 },762);
-__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {},763);
-__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {},764);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
   });
-},765);
+},763);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
   });
-},766);
-__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {},767);
-__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {},768);
+},764);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {},765);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {},766);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
   });
-},769);
+},767);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
   });
-},770);
+},768);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {},769);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {},770);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
+  Object.defineProperty(exports, "__esModule", {
+    value: true
+  });
+},771);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
+  Object.defineProperty(exports, "__esModule", {
+    value: true
+  });
+},772);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63920,7 +63946,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return bestFormat;
   }
-},771,[749]);
+},773,[751]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -63974,7 +64000,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return bestDevice;
   }
-},772);
+},774);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64079,7 +64105,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       photoResolution: InstagramResolution
     }]
   };
-},773,[1]);
+},775,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64105,7 +64131,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     [devices, position, JSON.stringify(filter)]);
     return device;
   }
-},774,[50,775,772]);
+},776,[50,777,774]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64129,7 +64155,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }, []);
     return devices;
   }
-},775,[50,751]);
+},777,[50,753]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64162,7 +64188,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }, [device, JSON.stringify(filters)]);
     return format;
   }
-},776,[50,771]);
+},778,[50,773]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64249,7 +64275,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   function useLocationPermission() {
     return usePermission(require(_dependencyMap[4]).Camera.getLocationPermissionStatus, require(_dependencyMap[4]).Camera.requestLocationPermission);
   }
-},777,[3,345,50,1,747]);
+},779,[3,345,50,1,749]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64277,7 +64303,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [JSON.stringify(codeScannerOptions), callback]);
   }
-},778,[50]);
+},780,[50]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64324,7 +64350,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     // eslint-disable-next-line react-hooks/exhaustive-deps
     return (0, _react.useMemo)(() => createFrameProcessor(frameProcessor), dependencies);
   }
-},779,[50,780]);
+},781,[50,782]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64354,7 +64380,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
     };
   }
-},780,[781]);
+},782,[783]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64404,7 +64430,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     var message = safeError != null && 'message' in safeError ? safeError.message : 'Frame Processor threw an error.';
     rethrowErrorOnJS(message, safeError?.stack);
   }
-},781,[782,753]);
+},783,[784,755]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64424,7 +64450,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       throw new (require(_dependencyMap[0]).OptionalDependencyNotInstalledError)('react-native-worklets-core');
     }
   });
-},782,[758,null]);
+},784,[760,null]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64525,7 +64551,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     // Call in separate background context
     runOnAsyncContext(frame, func);
   }
-},783,[782,781,753]);
+},785,[784,783,755]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64586,7 +64612,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return undefined;
   }
-},784);
+},786);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64896,7 +64922,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     // eslint-disable-next-line react-hooks/exhaustive-deps
     dependencies);
   }
-},785,[50,759,782,780,752]);
+},787,[50,761,784,782,754]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -64905,6 +64931,14 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   exports.findProductByName = findProductByName;
   exports.findProductByOCRText = findProductByOCRText;
   var PRODUCTS = exports.PRODUCTS = [{
+    id: 'frutonyanya-banana',
+    name: 'Нектар «ФрутоНяня» Банан с мякотью',
+    brand: 'ФрутоНяня',
+    keywords: ['6+', '6 +', 'месяцев', 'mecstieb', 'фруто', 'няня', 'opymo', 'bahah', 'banan', 'банан', 'мякотью', 'гмо', 'gmo'],
+    ingredients: 'Пюре из бананов, сахар, регулятор кислотности — кислота лимонная, вода специально подготовленная.',
+    allergens: [],
+    traceAllergens: []
+  }, {
     id: 'babyfox-milk-chocolate',
     name: 'Шоколад молочный Babyfox',
     brand: 'Babyfox',
@@ -64975,7 +65009,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return maxScore >= 1 ? bestMatch : null;
   }
-},786);
+},788);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -65024,7 +65058,225 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       matchedTraceAllergens
     };
   }
-},787,[743]);
+},789,[743]);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
+  Object.defineProperty(exports, "__esModule", {
+    value: true
+  });
+  exports.styles = undefined;
+  var _reactNative = require(_dependencyMap[0]);
+  var {
+    width,
+    height
+  } = _reactNative.Dimensions.get('window');
+  var styles = exports.styles = _reactNative.StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: '#000000'
+    },
+    permissionContainer: {
+      flex: 1,
+      backgroundColor: '#F8FAFC',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 24
+    },
+    permissionContent: {
+      alignItems: 'center',
+      maxWidth: 360
+    },
+    permissionTitle: {
+      fontSize: 28,
+      fontWeight: '800',
+      color: '#0F172A',
+      marginBottom: 16,
+      textAlign: 'center'
+    },
+    permissionText: {
+      fontSize: 16,
+      lineHeight: 24,
+      color: '#475569',
+      textAlign: 'center',
+      marginBottom: 32
+    },
+    permissionButton: {
+      backgroundColor: '#10B981',
+      borderRadius: 16,
+      paddingVertical: 16,
+      paddingHorizontal: 32,
+      marginBottom: 16,
+      width: '100%',
+      alignItems: 'center'
+    },
+    permissionButtonText: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      fontWeight: '700'
+    },
+    settingsLinkButton: {
+      paddingVertical: 12
+    },
+    settingsLinkText: {
+      color: '#10B981',
+      fontSize: 15,
+      fontWeight: '600'
+    },
+    loadingText: {
+      marginTop: 16,
+      fontSize: 16,
+      color: '#64748B'
+    },
+    header: {
+      position: 'absolute',
+      top: 44,
+      left: 0,
+      right: 0,
+      paddingHorizontal: 20,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      zIndex: 20
+    },
+    settingsButton: {
+      width: 44,
+      height: 44,
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    settingsText: {
+      color: '#FFFFFF',
+      fontSize: 22
+    },
+    resetButton: {
+      height: 44,
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      borderRadius: 14,
+      paddingHorizontal: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0
+    },
+    resetText: {
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '600'
+    },
+    rescanButton: {
+      height: 44,
+      backgroundColor: 'rgba(16, 185, 129, 0.9)',
+      borderRadius: 14,
+      paddingHorizontal: 16,
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    rescanText: {
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '700'
+    },
+    overlayHint: {
+      position: 'absolute',
+      top: 104,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      justifyContent: 'center',
+      alignItems: 'center',
+      pointerEvents: 'none'
+    },
+    hint: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      alignItems: 'center'
+    },
+    hintText: {
+      color: '#FFFFFF',
+      fontSize: 14,
+      fontWeight: '500',
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      paddingHorizontal: 18,
+      paddingVertical: 9,
+      borderRadius: 20
+    },
+    centerFrame: {
+      width: width * 0.8,
+      height: height * 0.44,
+      borderWidth: 2,
+      borderColor: '#10B981',
+      borderRadius: 24
+    },
+    debugContainer: {
+      position: 'absolute',
+      bottom: -80,
+      left: 20,
+      right: 20,
+      backgroundColor: 'rgba(0, 0, 0, 0.75)',
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      maxHeight: 60
+    },
+    debugText: {
+      color: '#FFFFFF',
+      fontSize: 11,
+      fontWeight: '500',
+      lineHeight: 16
+    },
+    testPanelContainer: {
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      zIndex: 10
+    },
+    testPanelToggle: {
+      backgroundColor: 'rgba(255, 255, 255, 0.95)',
+      paddingVertical: 10,
+      alignItems: 'center',
+      borderTopWidth: 1,
+      borderTopColor: '#E2E8F0'
+    },
+    testPanelToggleText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: '#64748B'
+    },
+    testPanel: {
+      backgroundColor: '#FFFFFF',
+      paddingTop: 12,
+      paddingHorizontal: 20,
+      paddingBottom: 12,
+      borderTopWidth: 1,
+      borderTopColor: '#E2E8F0'
+    },
+    testButtons: {
+      flexDirection: 'row',
+      gap: 10,
+      flexWrap: 'wrap',
+      justifyContent: 'center'
+    },
+    testButton: {
+      backgroundColor: '#F8FAFC',
+      borderRadius: 12,
+      paddingVertical: 11,
+      paddingHorizontal: 14,
+      width: (width - 50) / 2,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: '#E2E8F0'
+    },
+    testButtonText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: '#0F172A',
+      textAlign: 'center'
+    }
+  });
+},790,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -65058,7 +65310,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       return require(_dependencyMap[2]).useAnimatedHeaderHeight;
     }
   });
-},788,[789,906,902]);
+},791,[792,909,905]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -65559,7 +65811,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       overflow: 'hidden'
     }
   });
-},789,[8,50,1,193,613,790,799,848,849,901,902,903,904,905]);
+},792,[8,50,1,193,613,793,802,851,852,904,905,906,907,908]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -65606,7 +65858,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
     });
   });
-},790,[791,794,796,798]);
+},793,[794,797,799,801]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -65786,7 +66038,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
    * @deprecated
    */
   var SafeAreaContext = exports.SafeAreaContext = SafeAreaInsetsContext;
-},791,[8,50,1,193,792]);
+},794,[8,50,1,193,795]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -65798,7 +66050,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   });
   var _NativeSafeAreaProvider = require(_dependencyMap[0]).default(require(_dependencyMap[1]));
-},792,[3,793]);
+},795,[3,796]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -65823,7 +66075,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},793,[3,258,1,261]);
+},796,[3,258,1,261]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -65869,7 +66121,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       ref: ref
     });
   });
-},794,[8,50,3,795,193]);
+},797,[8,50,3,798,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -65889,7 +66141,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},795,[3,258,1]);
+},798,[3,258,1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -65902,7 +66154,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
    * @deprecated
    */
   var initialWindowSafeAreaInsets = exports.initialWindowSafeAreaInsets = initialWindowMetrics?.insets;
-},796,[3,797]);
+},799,[3,800]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -65910,12 +66162,12 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   exports.default = undefined;
   var _reactNative = require(_dependencyMap[0]);
   var _default = exports.default = _reactNative.TurboModuleRegistry.get('RNCSafeAreaContext');
-},797,[1]);
+},800,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
   });
-},798);
+},801);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -66118,7 +66370,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   });
   var Assets = exports.Assets = [_backIcon.default, _backIconMask.default, _searchIcon.default, _closeIcon.default, _clearIcon.default];
-},799,[800,801,810,813,822,835,831,828,836,821,830,837,838,839,811,840,841,842,812,829,843,844,845,816,846,3,823,824,833,834,814,847]);
+},802,[803,804,813,816,825,838,834,831,839,824,833,840,841,842,814,843,844,845,815,832,846,847,848,819,849,3,826,827,836,837,817,850]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -66144,7 +66396,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }, style]
     });
   }
-},800,[8,50,1,193,613]);
+},803,[8,50,1,193,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -66233,7 +66485,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       overflow: 'hidden'
     }
   });
-},801,[3,802,8,50,1,193,613]);
+},804,[3,805,8,50,1,193,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   var skippedModels = [
   // To be honest, I don't really feel like keyword belongs in color convert, but eh.
@@ -66632,7 +66884,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     return array;
   }
   module.exports = Color;
-},802,[803,807]);
+},805,[806,810]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   var convert = {};
   var models = Object.keys(require(_dependencyMap[0]));
@@ -66699,7 +66951,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   });
   module.exports = convert;
-},803,[804,806]);
+},806,[807,809]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   /* MIT license */
   /* eslint-disable no-mixed-operators */
@@ -67450,7 +67702,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     var val = (rgb[0] + rgb[1] + rgb[2]) / 3;
     return [val / 255 * 100];
   };
-},804,[805]);
+},807,[808]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use strict';
 
@@ -67604,7 +67856,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     "yellow": [255, 255, 0],
     "yellowgreen": [154, 205, 50]
   };
-},805);
+},808);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   /*
   	This function routes a model to all other models.
@@ -67685,7 +67937,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return conversion;
   };
-},806,[804]);
+},809,[807]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   /* MIT license */
 
@@ -67876,7 +68128,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     var str = Math.round(num).toString(16).toUpperCase();
     return str.length < 2 ? '0' + str : str;
   }
-},807,[805,808]);
+},810,[808,811]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use strict';
 
@@ -67900,7 +68152,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       return fn(swizzle(arguments));
     };
   };
-},808,[809]);
+},811,[812]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   module.exports = function isArrayish(obj) {
     if (!obj || typeof obj === 'string') {
@@ -67908,7 +68160,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return obj instanceof Array || Array.isArray(obj) || obj.length >= 0 && (obj.splice instanceof Function || Object.getOwnPropertyDescriptor(obj, obj.length - 1) && obj.constructor.name !== 'String');
   };
-},809);
+},812);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -68017,7 +68269,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       textAlign: 'center'
     }
   });
-},810,[3,802,8,50,1,193,613,811,812]);
+},813,[3,805,8,50,1,193,613,814,815]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -68184,7 +68436,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       })]
     });
   };
-},811,[8,50,1,193,613]);
+},814,[8,50,1,193,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -68211,7 +68463,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }, fonts.regular, style]
     });
   }
-},812,[1,193,613]);
+},815,[1,193,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -68539,7 +68791,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       flexBasis: 0
     }
   });
-},813,[3,802,8,50,1,814,193,790,816,613,821,822,829,830,831,828,825,832]);
+},816,[3,805,8,50,1,817,193,793,819,613,824,825,832,833,834,831,828,835]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   module.exports = require(_dependencyMap[0]).registerAsset({
     "__packager_asset": true,
@@ -68551,7 +68803,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     "name": "search-icon",
     "type": "png"
   });
-},814,[815]);
+},817,[818]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use strict';
 
@@ -68559,7 +68811,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     registerAsset: require(_dependencyMap[0]).AssetRegistry.registerAsset,
     getAssetByID: require(_dependencyMap[0]).AssetRegistry.getAssetByID
   };
-},815,[245]);
+},818,[245]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -68728,7 +68980,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
 
   // FIXME: On the Web, `onLayout` doesn't fire on resize
   // So we workaround this by using ResizeObserver
-},816,[8,50,1,3,619,193,817,818,820]);
+},819,[8,50,1,3,619,193,820,821,823]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -68750,14 +69002,14 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     globalThis[contexts].set(name, context);
     return context;
   }
-},817,[8,50]);
+},820,[8,50]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use strict';
 
   {
     module.exports = require(_dependencyMap[0]);
   }
-},818,[819]);
+},821,[822]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   /**
    * @license React
@@ -68827,7 +69079,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     useDebugValue(value);
     return value;
   };
-},819,[50]);
+},822,[50]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -68840,7 +69092,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
    * Use `useEffect` during SSR and `useLayoutEffect` in the Browser & React Native to avoid warnings.
    */
   var useClientLayoutEffect = exports.useClientLayoutEffect = typeof document !== 'undefined' || typeof navigator !== 'undefined' && navigator.product === 'ReactNative' ? React.useLayoutEffect : React.useEffect;
-},820,[8,50]);
+},823,[8,50]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -68849,7 +69101,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   });
   exports.HeaderShownContext = undefined;
   var HeaderShownContext = exports.HeaderShownContext = (0, require(_dependencyMap[0]).getNamedContext)('HeaderShownContext', false);
-},821,[817]);
+},824,[820]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69037,7 +69289,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       transform: 'scaleX(-1)'
     }
   });
-},822,[8,50,1,3,823,824,193,613,825,826,828]);
+},825,[8,50,1,3,826,827,193,613,828,829,831]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   module.exports = require(_dependencyMap[0]).registerAsset({
     "__packager_asset": true,
@@ -69049,7 +69301,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     "name": "back-icon",
     "type": "png"
   });
-},823,[815]);
+},826,[818]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   module.exports = require(_dependencyMap[0]).registerAsset({
     "__packager_asset": true,
@@ -69061,7 +69313,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     "name": "back-icon-mask",
     "type": "png"
   });
-},824,[815]);
+},827,[818]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69104,7 +69356,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       transform: 'scaleX(-1)'
     }
   });
-},825,[1,193,613]);
+},828,[1,193,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69117,7 +69369,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       return require(_dependencyMap[0]).MaskedView;
     }
   });
-},826,[827]);
+},829,[830]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69154,7 +69406,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return children;
   }
-},827,[8,50,1,193,null]);
+},830,[8,50,1,193,null]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69216,7 +69468,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       opacity: 0.5
     }
   });
-},828,[8,50,1,193,811]);
+},831,[8,50,1,193,814]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69237,7 +69489,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return headerHeight + statusBarHeight;
   }
-},829,[1]);
+},832,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69271,7 +69523,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       fontSize: 20
     }
   });
-},830,[1,193,613]);
+},833,[1,193,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69307,7 +69559,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
     }
   });
-},831,[8,50,1,193,613]);
+},834,[8,50,1,193,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69541,7 +69793,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   });
   var HeaderSearchBar = exports.HeaderSearchBar = /*#__PURE__*/React.forwardRef(HeaderSearchBarInternal);
-},832,[3,802,8,50,1,833,834,814,193,613,825,828]);
+},835,[3,805,8,50,1,836,837,817,193,613,828,831]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   module.exports = require(_dependencyMap[0]).registerAsset({
     "__packager_asset": true,
@@ -69553,7 +69805,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     "name": "clear-icon",
     "type": "png"
   });
-},833,[815]);
+},836,[818]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   module.exports = require(_dependencyMap[0]).registerAsset({
     "__packager_asset": true,
@@ -69565,7 +69817,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     "name": "close-icon",
     "type": "png"
   });
-},834,[815]);
+},837,[818]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69574,7 +69826,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   });
   exports.HeaderBackContext = undefined;
   var HeaderBackContext = exports.HeaderBackContext = (0, require(_dependencyMap[0]).getNamedContext)('HeaderBackContext', undefined);
-},835,[817]);
+},838,[820]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69583,7 +69835,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   });
   exports.HeaderHeightContext = undefined;
   var HeaderHeightContext = exports.HeaderHeightContext = (0, require(_dependencyMap[0]).getNamedContext)('HeaderHeightContext', undefined);
-},836,[817]);
+},839,[820]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69612,7 +69864,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       backgroundColor: 'transparent'
     }
   });
-},837,[1,193,812]);
+},840,[1,193,815]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69659,7 +69911,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return null;
   }
-},838,[8,50]);
+},841,[8,50]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69687,7 +69939,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       backgroundColor: 'transparent'
     }
   });
-},839,[1,193,812]);
+},842,[1,193,815]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69737,7 +69989,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       top: FAR_FAR_AWAY
     }
   });
-},840,[8,50,1,193]);
+},843,[8,50,1,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69811,7 +70063,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       flex: 1
     }
   });
-},841,[8,50,1,193,790,816]);
+},844,[8,50,1,193,793,819]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69915,7 +70167,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       end: 0
     }
   });
-},842,[8,50,1,193,790,821,836,816,829,800,613]);
+},845,[8,50,1,193,793,824,839,819,832,803,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69939,7 +70191,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     return DEFAULT_DRAWER_WIDTH;
   };
   exports.getDefaultSidebarWidth = getDefaultSidebarWidth;
-},843);
+},846);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69950,7 +70202,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   function getHeaderTitle(options, fallback) {
     return typeof options.headerTitle === 'string' ? options.headerTitle : options.title !== undefined ? options.title : fallback;
   }
-},844);
+},847);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69961,7 +70213,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   function getLabel(options, fallback) {
     return options.label !== undefined ? options.label : options.title !== undefined ? options.title : fallback;
   }
-},845);
+},848);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -69977,14 +70229,14 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return height;
   }
-},846,[8,50,836]);
+},849,[8,50,839]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
   Object.defineProperty(exports, "__esModule", {
     value: true
   });
-},847);
+},850);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -70001,7 +70253,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }, duration);
     };
   }
-},848);
+},851);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -70211,7 +70463,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
     });
   });
-},849,[850,851,857,855,858,8,859,3,867,869,872,876,885,883,878,887,888]);
+},852,[853,854,860,858,861,8,862,3,870,872,875,879,888,886,881,890,891]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -70397,7 +70649,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       alignItems: undefined
     }
   });
-},850,[3,50,1,851,852,853,193,854,855,856]);
+},853,[3,50,1,854,855,856,193,857,858,859]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -70618,7 +70870,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = featureFlags;
-},851);
+},854);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -70705,7 +70957,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},852,[1,1,261]);
+},855,[1,1,261]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -70728,7 +70980,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},853,[1,1]);
+},856,[1,1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -70794,7 +71046,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       nextContextValue
     };
   }
-},854,[8,50,851]);
+},857,[8,50,854]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -70820,7 +71072,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
         return 'false';
     }
   }
-},855,[1]);
+},858,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -70915,7 +71167,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   };
   exports.prepareHeaderBarButtonItems = prepareHeaderBarButtonItems;
-},856,[1]);
+},859,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -70952,7 +71204,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   function freezeEnabled() {
     return ENABLE_FREEZE;
   }
-},857,[1]);
+},860,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -70962,7 +71214,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   exports.default = undefined;
   var _reactNative = require(_dependencyMap[0]);
   var _default = exports.default = _reactNative.TurboModuleRegistry.get('RNSModule');
-},858,[1]);
+},861,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71230,7 +71482,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   });
   Screen.displayName = 'Screen';
   var _default = exports.default = Screen;
-},859,[3,50,1,860,861,8,863,864,851,193,865,857,866,855]);
+},862,[3,50,1,863,864,8,866,867,854,193,868,860,869,858]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71240,7 +71492,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   exports.default = undefined;
   var React = require(_dependencyMap[0]).default(require(_dependencyMap[1]));
   var _default = exports.default = React.createContext(undefined);
-},860,[8,50]);
+},863,[8,50]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -71270,7 +71522,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   }
   var _default = exports.default = DelayedFreeze;
-},861,[3,50,193,862]);
+},864,[3,50,193,865]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -71305,7 +71557,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       })
     });
   }
-},862,[8,50,193]);
+},865,[8,50,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71421,7 +71673,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       require(_dependencyMap[2]).dispatchCommand(ref, "selectDetent", [index]);
     }
   };
-},863,[1,1,261]);
+},866,[1,1,261]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71536,7 +71788,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       require(_dependencyMap[2]).dispatchCommand(ref, "selectDetent", [index]);
     }
   };
-},864,[1,1,261]);
+},867,[1,1,261]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -71550,7 +71802,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
     return ref.current;
   }
-},865,[50]);
+},868,[50]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -71647,7 +71899,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   function isIndexInClosedRange(value, lowerBound, upperBound) {
     return Number.isInteger(value) && value >= lowerBound && value <= upperBound;
   }
-},866,[1]);
+},869,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71720,7 +71972,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   }
   var _default = exports.default = SearchBar;
-},867,[3,50,1,8,868,193,855]);
+},870,[3,50,1,8,871,193,858]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71810,7 +72062,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       require(_dependencyMap[2]).dispatchCommand(ref, "cancelSearch", []);
     }
   };
-},868,[1,1,261]);
+},871,[1,1,261]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71847,7 +72099,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   }
   var _default = exports.default = ScreenContainer;
-},869,[1,3,50,870,871,193,857]);
+},872,[1,3,50,873,874,193,860]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71865,7 +72117,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     validAttributes: {}
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},870,[1,1]);
+},873,[1,1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71883,7 +72135,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     validAttributes: {}
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},871,[1,1]);
+},874,[1,1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71956,13 +72208,13 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   }
   var _default = exports.default = ScreenStack;
-},872,[3,50,873,874,193,875]);
+},875,[3,50,876,877,193,878]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   var DEV = false;
   var warnings = new Set();
   function warnOnce(condition, ...rest) {}
   module.exports = warnOnce;
-},873);
+},876);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -71992,7 +72244,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},874,[1,1,261]);
+},877,[1,1,261]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72004,7 +72256,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     children: props.children
   }));
   var RNSScreensRefContext = exports.RNSScreensRefContext = _react.default.createContext(null);
-},875,[3,50,193]);
+},878,[3,50,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72200,7 +72452,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       end: 0
     }
   });
-},876,[8,50,1,3,873,877,859,872,193,854,875,880,881,850,883]);
+},879,[8,50,1,3,876,880,862,875,193,857,878,883,884,853,886]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72229,7 +72481,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   };
   var _default = exports.default = DebugContainer;
-},877,[8,50,1,3,191,878,193]);
+},880,[8,50,1,3,191,881,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72245,7 +72497,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   }
   var _default = exports.default = ScreenContentWrapper;
-},878,[3,50,879,193]);
+},881,[3,50,882,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72261,7 +72513,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     validAttributes: {}
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},879,[1,1]);
+},882,[1,1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72269,7 +72521,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   exports.isIOS26OrHigher = undefined;
   var _reactNative = require(_dependencyMap[0]);
   var isIOS26OrHigher = exports.isIOS26OrHigher = false;
-},880,[1]);
+},883,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   // Implementation adapted from `react-native-safe-area-context`:
   // https://github.com/AppAndFlow/react-native-safe-area-context/blob/v5.6.1/src/SafeAreaView.tsx
@@ -72304,7 +72556,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       flex: 1
     }
   });
-},881,[3,50,882,1,193]);
+},884,[3,50,885,1,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72326,7 +72578,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},882,[1,1]);
+},885,[1,1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72352,7 +72604,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   }
   var _default = exports.default = ScreenFooter;
-},883,[3,50,884,193]);
+},886,[3,50,887,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72368,7 +72620,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     validAttributes: {}
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},884,[1,1]);
+},887,[1,1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72402,7 +72654,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     });
   }
   var _default = exports.default = FullWindowOverlay;
-},885,[3,50,1,886,193]);
+},888,[3,50,1,889,193]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -72424,7 +72676,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},886,[1,1]);
+},889,[1,1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72439,7 +72691,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return progress;
   }
-},887,[8,50,3,860]);
+},890,[8,50,3,863]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72449,7 +72701,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     Host: require(_dependencyMap[0]).TabsHost,
     Screen: require(_dependencyMap[1]).TabsScreen
   };
-},888,[889,896]);
+},891,[892,899]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72461,7 +72713,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   });
   var _TabsHost = require(_dependencyMap[0]).default(require(_dependencyMap[1]));
-},889,[3,890]);
+},892,[3,893]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -72523,7 +72775,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       height: '100%'
     }
   });
-},890,[3,50,1,891,193,892,895]);
+},893,[3,50,1,894,193,895,898]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -72572,7 +72824,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},891,[1,1,261]);
+},894,[1,1,261]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72589,7 +72841,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       return require(_dependencyMap[1]).useRenderDebugInfo;
     }
   });
-},892,[893,894]);
+},895,[896,897]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72621,7 +72873,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
     }
   };
-},893,[851]);
+},896,[854]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72656,7 +72908,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   function logMessage(componentName, nodeHandle, message) {
     require(_dependencyMap[3]).RNSLog.log(`${componentName} [${nodeHandle}] ${message}`);
   }
-},894,[3,50,1,893]);
+},897,[3,50,1,896]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72684,7 +72936,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       onTabSelected: onTabSelectedCallback
     };
   }
-},895,[3,50,1,892]);
+},898,[3,50,1,895]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72696,7 +72948,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   });
   var _TabsScreen = require(_dependencyMap[0]).default(require(_dependencyMap[1]));
-},896,[3,897]);
+},899,[3,900]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -72814,7 +73066,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       height: '100%'
     }
   });
-},897,[3,50,1,898,193,899,900]);
+},900,[3,50,1,901,193,902,903]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use client';
 
@@ -72882,7 +73134,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
   };
   var _default = exports.default = NativeComponentRegistry.get(nativeComponentName, () => __INTERNAL_VIEW_CONFIG);
-},898,[1,1,261]);
+},901,[1,1,261]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72933,7 +73185,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
     };
   }
-},899,[3,50,1,892]);
+},902,[3,50,1,895]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -72965,7 +73217,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       throw new Error('[RNScreens] Incorrect icon format for Android. You must provide `imageSource` or `drawableResource`.');
     }
   }
-},900,[1]);
+},903,[1]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -73309,7 +73561,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       experimental_userInterfaceStyle: dark ? 'dark' : 'light'
     };
   }
-},901,[3,802,1,193,613,799,849]);
+},904,[3,805,1,193,613,802,852]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -73327,7 +73579,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     }
     return animatedValue;
   }
-},902,[8,50]);
+},905,[8,50]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -73349,7 +73601,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       setNextDismissedKey
     };
   }
-},903,[8,50]);
+},906,[8,50]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -73373,7 +73625,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
     }, [preventedRouteKey, isHeaderBackButtonMenuEnabledOnPreventedScreen, preventedRouteName]);
   }
-},904,[8,50,613]);
+},907,[8,50,613]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -73391,7 +73643,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     return acc;
   }, []);
   exports.getModalRouteKeys = getModalRouteKeys;
-},905);
+},908);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   "use strict";
 
@@ -73473,13 +73725,13 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     return (0, require(_dependencyMap[3]).createNavigatorFactory)(NativeStackNavigator)(config);
   }
   var createNativeStackScreen = exports.createNativeStackScreen = (0, require(_dependencyMap[3]).createScreenFactory)();
-},906,[8,50,193,613,789]);
+},909,[8,50,193,613,792]);
 __d(function(global, require, _importDefaultUnused, _importAllUnused, module, exports, _dependencyMapUnused) {
   module.exports = {
   "name": "AllergyAR",
   "displayName": "AllergyAR"
 }
 ;
-},907);
+},910);
 __r(64);
 __r(0);
